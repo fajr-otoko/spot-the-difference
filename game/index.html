@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Take — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; min-height:100%; background:#0d1220; color:#eef2ff;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+  #app { max-width:1280px; margin:0 auto; padding:14px 18px 20px; }
+  header { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  h1 { font-size:30px; margin:0; letter-spacing:.5px; }
+  h1 .accent { color:#ffd166; }
+  .tag { color:#9fb2d8; font-size:14px; }
+  #hud { display:flex; gap:10px; flex-wrap:wrap; margin:12px 0; align-items:stretch; }
+  .stat { background:#182238; border:1px solid #2a3a5f; border-radius:12px; padding:8px 16px; min-width:128px; }
+  .stat .k { font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:#8fa5cf; }
+  .stat .v { font-size:24px; font-weight:700; }
+  .stat.big { background:#123524; border-color:#2e7d52; }
+  .stat.big .v { color:#7bf1a8; }
+  button { background:#24365e; color:#eef2ff; border:1px solid #3a5391; border-radius:10px;
+    padding:9px 16px; font-size:15px; cursor:pointer; }
+  button:hover, button:focus-visible { background:#2f4680; outline:2px solid #ffd166; }
+  button.primary { background:#b7791f; border-color:#ffd166; color:#fff8e6; font-weight:700; }
+  #scenes { display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; }
+  #scenes button[aria-pressed="true"] { background:#ffd166; color:#231a04; font-weight:700; }
+  #boards { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .board { background:#121a2e; border:1px solid #2a3a5f; border-radius:14px; padding:8px; }
+  .board h2 { margin:2px 4px 8px; font-size:15px; color:#c7d5f5; display:flex; justify-content:space-between; }
+  .board h2 span { color:#8fa5cf; font-weight:400; }
+  canvas.panel { width:100%; height:auto; display:block; border-radius:9px; cursor:crosshair; background:#000; }
+  canvas.panel:focus-visible { outline:3px solid #ffd166; }
+  #dots { display:flex; gap:7px; margin:12px 2px 0; }
+  .dot { width:20px; height:20px; border-radius:50%; border:2px solid #54679a; background:transparent;
+    display:flex; align-items:center; justify-content:center; font-size:12px; color:#0d1220; }
+  .dot.found { background:#39d98a; border-color:#39d98a; font-weight:800; }
+  #message { min-height:26px; font-size:17px; margin-top:10px; color:#ffe9b0; }
+  #overlay { position:fixed; inset:0; background:rgba(6,9,18,.72); display:none;
+    align-items:center; justify-content:center; z-index:5; }
+  #overlay.show { display:flex; }
+  .card { background:#182238; border:2px solid #ffd166; border-radius:18px; padding:30px 40px;
+    text-align:center; max-width:520px; box-shadow:0 18px 60px rgba(0,0,0,.6); }
+  .card h2 { font-size:34px; margin:0 0 6px; }
+  .card .stars { font-size:44px; color:#ffd166; letter-spacing:6px; }
+  .card p { color:#c7d5f5; font-size:17px; }
+  footer { color:#7186ad; font-size:13px; margin-top:12px; }
+  kbd { background:#24365e; border-radius:4px; padding:1px 6px; font-family:inherit; }
+  #status { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  @media (max-width:760px){ #boards{grid-template-columns:1fr;} h1{font-size:24px;} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Double <span class="accent">Take</span></h1>
+    <div class="tag">Spot the difference — click every change on either picture</div>
+    <nav id="scenes" aria-label="Scenes"></nav>
+  </header>
+  <div id="hud">
+    <div class="stat big"><div class="k">Found</div><div class="v" id="found">0 of 10 · 10 left</div></div>
+    <div class="stat"><div class="k">Scene</div><div class="v" id="sceneName">Harbor Dawn</div></div>
+    <div class="stat"><div class="k">Time</div><div class="v" id="time">0:00</div></div>
+    <div class="stat"><div class="k">Score</div><div class="v" id="score">0</div></div>
+    <div class="stat"><div class="k">Hints</div><div class="v" id="hints">3</div></div>
+    <button id="hintBtn" type="button">Hint (H) −50</button>
+    <button id="restartBtn" type="button">Restart (R)</button>
+    <button id="soundBtn" type="button" aria-pressed="true">Sound on (M)</button>
+  </div>
+  <div id="boards">
+    <section class="board"><h2>Original <span>click a difference</span></h2>
+      <canvas class="panel" id="left" width="600" height="450" tabindex="0"
+        aria-label="Original picture. Use arrow keys to move the marker and Enter to mark a difference."></canvas></section>
+    <section class="board"><h2>Changed <span>or click here</span></h2>
+      <canvas class="panel" id="right" width="600" height="450" tabindex="0"
+        aria-label="Changed picture. Use arrow keys to move the marker and Enter to mark a difference."></canvas></section>
+  </div>
+  <div id="dots" aria-hidden="true"></div>
+  <div id="message" role="status"></div>
+  <footer>Mouse/touch: click either picture. Keyboard: <kbd>←↑↓→</kbd> move marker, <kbd>Enter</kbd> mark,
+    <kbd>H</kbd> hint, <kbd>R</kbd> restart, <kbd>1–4</kbd> scene, <kbd>M</kbd> sound. Find +150 · miss −25 · hint −50.</footer>
+</div>
+<div id="overlay"><div class="card" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+  <h2 id="winTitle">Scene complete!</h2>
+  <div class="stars" id="winStars">★★★</div>
+  <p id="winText"></p>
+  <button class="primary" id="nextBtn" type="button">Next scene</button>
+  <button id="againBtn" type="button">Play again</button>
+</div></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
